@@ -1,0 +1,16 @@
+# Render Blueprint: deploys the dashboard as a static site.
+# https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: crowd-management-dashboard
+    runtime: static
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./dist
+    envVars:
+      - key: VITE_API_BASE_URL
+        value: https://hiring-dev.internal.kloudspot.com
+    routes:
+      # SPA fallback so client-side routes (e.g. /dashboard) survive a refresh
+      - type: rewrite
+        source: /*
+        destination: /index.html
