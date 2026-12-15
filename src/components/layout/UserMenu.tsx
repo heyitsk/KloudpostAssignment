@@ -24,11 +24,12 @@ export function UserMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="h-9 gap-2 px-1.5" aria-label={`Account menu for ${user.name}`}>
-          <Avatar className="size-7">
-            <AvatarFallback className="text-xs">{initials(user.name)}</AvatarFallback>
+        <Button variant="ghost" size="icon" className="rounded-full" aria-label={`Account menu for ${user.name}`}>
+          <Avatar className="size-8">
+            <AvatarFallback className="bg-primary/15 text-xs font-medium text-primary">
+              {initials(user.name)}
+            </AvatarFallback>
           </Avatar>
-          <span className="hidden max-w-40 truncate text-sm font-medium sm:inline">{user.name}</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">

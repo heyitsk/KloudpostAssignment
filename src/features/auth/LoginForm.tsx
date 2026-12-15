@@ -6,20 +6,44 @@ import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
-import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
+import { Field, FieldError, FieldGroup } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { ApiError } from '@/lib/api/client'
+import { cn } from '@/lib/utils'
 import { useAuth } from './auth-context'
 import { loginSchema, type LoginFormValues } from './schemas'
 
 function getLoginErrorMessage(error: unknown): string {
   if (error instanceof ApiError) {
-    if (error.status === 401 || error.status === 400) return 'Invalid email or password.'
+    if (error.status === 401 || error.status === 400) return 'Invalid login ID or password.'
     if (error.status === 429) return 'Too many login attempts. Please wait a moment and try again.'
     if (error.status === 0) return "Couldn't reach the server. Check your connection and try again."
   }
   return 'Something went wrong while signing in. Please try again.'
 }
+
+/** Label that sits in a notch on the input's top border, as in the design. */
+function NotchedLabel({ htmlFor, children }: { htmlFor: string; children: string }) {
+  return (
+    <label
+      htmlFor={htmlFor}
+      className={cn(
+        'pointer-events-none absolute -top-2 left-2.5 z-10 bg-card px-1 text-xs leading-4 text-muted-foreground transition-colors',
+        'group-focus-within:text-primary group-data-[invalid=true]:text-destructive',
+      )}
+    >
+      {children}
+      <span aria-hidden="true"> *</span>
+    </label>
+  )
+}
+
+// A 2px border on focus (instead of the default outer ring) keeps the notched label clean.
+const OUTLINED_INPUT = cn(
+  'h-12 rounded-md bg-card px-3 text-sm md:text-sm',
+  'focus-visible:border-primary focus-visible:shadow-[inset_0_0_0_1px_var(--color-primary)] focus-visible:ring-0',
+  'aria-invalid:ring-0 aria-invalid:focus-visible:shadow-[inset_0_0_0_1px_var(--color-destructive)]',
+)
 
 export function LoginForm() {
   const { login } = useAuth()
@@ -72,39 +96,42 @@ export function LoginForm() {
         )}
 
         <Field data-invalid={!!errors.email}>
-          <FieldLabel htmlFor="email">Email</FieldLabel>
-          <Input
-            id="email"
-            type="email"
-            inputMode="email"
-            autoComplete="username"
-            placeholder="you@company.com"
-            aria-invalid={!!errors.email}
-            aria-describedby={errors.email ? 'email-error' : undefined}
-            className="h-10"
-            {...register('email', { onChange: clearServerError })}
-          />
+          <div className="group relative" data-invalid={!!errors.email}>
+            <NotchedLabel htmlFor="email">Log In</NotchedLabel>
+            <Input
+              id="email"
+              type="text"
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              aria-required="true"
+              aria-invalid={!!errors.email}
+              aria-describedby={errors.email ? 'email-error' : undefined}
+              className={OUTLINED_INPUT}
+              {...register('email', { onChange: clearServerError })}
+            />
+          </div>
           <FieldError id="email-error" errors={[errors.email]} />
         </Field>
 
         <Field data-invalid={!!errors.password}>
-          <FieldLabel htmlFor="password">Password</FieldLabel>
-          <div className="relative">
+          <div className="group relative" data-invalid={!!errors.password}>
+            <NotchedLabel htmlFor="password">Password</NotchedLabel>
             <Input
               id="password"
               type={showPassword ? 'text' : 'password'}
               autoComplete="current-password"
-              placeholder="Enter your password"
+              aria-required="true"
               aria-invalid={!!errors.password}
               aria-describedby={errors.password ? 'password-error' : undefined}
-              className="h-10 pr-10"
+              className={cn(OUTLINED_INPUT, 'pr-11')}
               {...register('password', { onChange: clearServerError })}
             />
             <Button
               type="button"
               variant="ghost"
               size="icon-sm"
-              className="absolute top-1/2 right-1.5 -translate-y-1/2 text-muted-foreground"
+              className="absolute top-1/2 right-2 -translate-y-1/2 text-foreground/80 hover:text-foreground"
               aria-label={showPassword ? 'Hide password' : 'Show password'}
               aria-pressed={showPassword}
               aria-controls="password"
@@ -118,9 +145,14 @@ export function LoginForm() {
           <FieldError id="password-error" errors={[errors.password]} />
         </Field>
 
-        <Button type="submit" size="lg" className="h-10 w-full" disabled={isPending}>
+        <Button
+          type="submit"
+          size="lg"
+          className="mt-1 h-11 w-full rounded-md text-base font-normal"
+          disabled={isPending}
+        >
           {isPending && <Loader2Icon className="animate-spin" aria-hidden="true" />}
-          {isPending ? 'Logging in…' : 'Log in'}
+          {isPending ? 'Logging in…' : 'Login'}
         </Button>
       </FieldGroup>
     </form>

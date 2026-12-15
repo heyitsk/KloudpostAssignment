@@ -28,9 +28,9 @@ function renderApp(initialPath: string) {
 async function findLoginForm() {
   await screen.findByRole('heading', { name: /welcome to the crowd management system/i })
   return {
-    email: screen.getByLabelText(/^email$/i),
-    password: screen.getByLabelText(/^password$/i),
-    submit: screen.getByRole('button', { name: /log in/i }),
+    email: screen.getByLabelText(/^log in/i, { selector: 'input' }),
+    password: screen.getByLabelText(/^password/i, { selector: 'input' }),
+    submit: screen.getByRole('button', { name: /^login$/i }),
   }
 }
 
@@ -50,7 +50,7 @@ describe('login flow', () => {
 
     await user.click(submit)
 
-    expect(await screen.findByText('Email is required')).toBeInTheDocument()
+    expect(await screen.findByText('Login ID is required')).toBeInTheDocument()
     expect(screen.getByText('Password is required')).toBeInTheDocument()
     expect(fetchMock).not.toHaveBeenCalled()
   })
@@ -73,11 +73,12 @@ describe('login flow', () => {
     const router = renderApp('/login')
     const { email, password, submit } = await findLoginForm()
 
-    await user.type(email, 'test@test.com')
+    // A plain login ID (not an email address) is accepted and sent to the API.
+    await user.type(email, 'Parking_solutions')
     await user.type(password, 'wrong-password')
     await user.click(submit)
 
-    expect(await screen.findByText('Invalid email or password.')).toBeInTheDocument()
+    expect(await screen.findByText('Invalid login ID or password.')).toBeInTheDocument()
     expect(password).toHaveValue('')
     expect(router.state.location.pathname).toBe('/login')
     expect(localStorage.getItem(TOKEN_STORAGE_KEY)).toBeNull()
@@ -110,7 +111,7 @@ describe('login flow', () => {
     const router = renderApp('/login')
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/dashboard'))
-    expect(await screen.findByText('Returning User')).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /account menu for returning user/i })).toBeInTheDocument()
   })
 
   it('discards an expired stored token and asks the user to log in', async () => {

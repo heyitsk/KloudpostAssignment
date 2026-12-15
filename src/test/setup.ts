@@ -1,6 +1,17 @@
 import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
-import { afterEach } from 'vitest'
+import { afterEach, beforeEach, vi } from 'vitest'
+
+// No real sockets in tests; see fake-socket.ts.
+vi.mock('socket.io-client', () => import('./fake-socket'))
+
+// Requests a test doesn't stub get an empty JSON array instead of hitting the network.
+beforeEach(() => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json' } })),
+  )
+})
 
 afterEach(() => {
   cleanup()

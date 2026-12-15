@@ -1,13 +1,15 @@
-import { MenuIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Outlet, useMatches } from 'react-router'
 import type { RouteHandle } from '@/app/routes'
-import { BrandMark } from '@/components/BrandMark'
-import { Button } from '@/components/ui/button'
-import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
+import { RealtimeProvider } from '@/features/realtime/RealtimeProvider'
+import { SiteProvider } from '@/features/site/SiteProvider'
 import { useDocumentTitle } from '@/hooks/use-document-title'
-import { SidebarNav } from './SidebarNav'
-import { UserMenu } from './UserMenu'
+import { cn } from '@/lib/utils'
+import { AppHeader } from './AppHeader'
+import { AppSidebar } from './AppSidebar'
+
+const COLLAPSED_STORAGE_KEY = 'cms.sidebar.collapsed'
 
 function usePageTitle(): string | undefined {
   const matches = useMatches()
@@ -18,46 +20,60 @@ function usePageTitle(): string | undefined {
   return undefined
 }
 
+function readCollapsed(): boolean {
+  try {
+    return localStorage.getItem(COLLAPSED_STORAGE_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
 export function AppLayout() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
-  const title = usePageTitle()
-  useDocumentTitle(title)
+  const [collapsed, setCollapsed] = useState(readCollapsed)
+  useDocumentTitle(usePageTitle())
+
+  const toggleCollapsed = () =>
+    setCollapsed((value) => {
+      try {
+        localStorage.setItem(COLLAPSED_STORAGE_KEY, value ? '0' : '1')
+      } catch {
+        // Not persisted; fine.
+      }
+      return !value
+    })
 
   return (
-    <div className="flex min-h-svh bg-muted/40">
-      {/* Desktop sidebar */}
-      <aside className="sticky top-0 hidden h-svh w-60 shrink-0 flex-col gap-6 border-r bg-sidebar p-4 text-sidebar-foreground md:flex">
-        <BrandMark className="px-2 pt-1" />
-        <SidebarNav />
-      </aside>
+    <SiteProvider>
+      <RealtimeProvider>
+        <div className="flex min-h-svh bg-surface">
+          {/* Desktop sidebar */}
+          <aside
+            className={cn(
+              'sticky top-0 hidden h-svh shrink-0 transition-[width] duration-200 md:block',
+              collapsed ? 'w-16' : 'w-[200px]',
+            )}
+          >
+            <AppSidebar collapsed={collapsed} onToggleCollapsed={toggleCollapsed} />
+          </aside>
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-10 flex h-14 items-center gap-3 border-b bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/80 sm:px-6">
-          {/* Mobile navigation drawer */}
+          {/* Mobile drawer */}
           <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
-            <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" className="md:hidden" aria-label="Open navigation">
-                <MenuIcon />
-              </Button>
-            </SheetTrigger>
-            <SheetContent side="left" className="w-64 gap-6 bg-sidebar p-4">
+            <SheetContent side="left" className="w-[240px] border-0 p-0" showCloseButton={false}>
               <SheetTitle className="sr-only">Navigation</SheetTitle>
               <SheetDescription className="sr-only">Move between dashboard pages</SheetDescription>
-              <BrandMark className="px-2 pt-1" />
-              <SidebarNav onNavigate={() => setMobileNavOpen(false)} />
+              <AppSidebar onNavigate={() => setMobileNavOpen(false)} />
             </SheetContent>
           </Sheet>
 
-          <h1 className="truncate text-base font-semibold">{title}</h1>
-          <div className="ml-auto">
-            <UserMenu />
+          <div className="flex min-w-0 flex-1 flex-col">
+            <AppHeader onOpenMobileNav={() => setMobileNavOpen(true)} />
+            <main className="flex-1 px-4 py-5 sm:px-5">
+              <Outlet />
+            </main>
           </div>
-        </header>
-
-        <main className="flex-1 p-4 sm:p-6">
-          <Outlet />
-        </main>
-      </div>
-    </div>
+        </div>
+      </RealtimeProvider>
+    </SiteProvider>
   )
 }

@@ -11,6 +11,8 @@ export interface RouteHandle {
 export const routes: RouteObject[] = [
   {
     ErrorBoundary: RouteErrorPage,
+    // Lazy pages load in well under a second; render nothing meanwhile (also silences the router's warning).
+    HydrateFallback: () => null,
     children: [
       {
         path: '/login',
