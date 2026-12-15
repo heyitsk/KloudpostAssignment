@@ -93,3 +93,27 @@ export function formatDwell(minutes: number): string {
 export function browserTimeZone(): string {
   return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
 }
+
+const formatterCache = new Map<string, Intl.DateTimeFormat>()
+
+/** Formats an instant in `timeZone` (cached formatters; locale `en-GB` gives 24-hour times). */
+export function formatInZone(epochMs: number, timeZone: string, options: Intl.DateTimeFormatOptions): string {
+  const key = `${timeZone}|${JSON.stringify(options)}`
+  let formatter = formatterCache.get(key)
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('en-GB', { timeZone, ...options })
+    formatterCache.set(key, formatter)
+  }
+  return formatter.format(epochMs)
+}
+
+/** `16:00` in the site's timezone. */
+export function formatHour(epochMs: number, timeZone: string): string {
+  return formatInZone(epochMs, timeZone, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+}
+
+/** `16 Dec 2026` for a calendar day. */
+export function formatDay(date: IsoDate): string {
+  const [year, month, day] = date.split('-').map(Number)
+  return formatInZone(Date.UTC(year, month - 1, day), 'UTC', { day: 'numeric', month: 'short', year: 'numeric' })
+}

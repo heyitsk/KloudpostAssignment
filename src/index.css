@@ -72,10 +72,10 @@
     --input: oklch(0.922 0 0);
     --ring: oklch(0.607 0.103 185.6);
     --chart-1: oklch(0.607 0.103 185.6);
-    --chart-2: oklch(0.734 0.057 188.8);
-    --chart-3: oklch(0.870 0.044 189.2);
+    --chart-2: #3f837d; /* male (validated vs female: ΔE 23) */
+    --chart-3: #8ccbc4; /* female */
     --chart-4: oklch(0.413 0.068 187.9);
-    --chart-5: oklch(0.554 0.182 27.9);
+    --chart-5: oklch(0.554 0.182 27.9); /* LIVE marker */
     --radius: 0.625rem;
     --sidebar: oklch(0.277 0.018 196.2);
     --sidebar-foreground: oklch(0.985 0 0);
