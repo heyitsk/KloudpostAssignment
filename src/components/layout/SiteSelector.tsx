@@ -21,7 +21,7 @@ export function SiteSelector() {
       <DropdownMenuTrigger asChild>
         <Button
           variant="outline"
-          className="h-8 max-w-56 gap-1.5 rounded-md bg-card px-2.5 text-sm font-normal"
+          className="h-10 max-w-56 gap-1.5 lg:h-8 rounded-md bg-card px-2.5 text-sm font-normal"
           aria-label={site ? `Site: ${site.name}. Change site` : label}
           disabled={isLoading}
         >

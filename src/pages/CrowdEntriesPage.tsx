@@ -18,14 +18,17 @@ function EntriesView({ site, day }: { site: Site; day: SelectedDay }) {
       <PageHeader
         title="Crowd Entries"
         actions={
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
             {data.newEntries > 0 && (
               <Button variant="ghost" size="sm" className="h-9 text-primary hover:text-primary" onClick={data.showLatest}>
                 <RefreshCwIcon aria-hidden="true" />
                 {data.newEntries.toLocaleString()} new {data.newEntries === 1 ? 'entry' : 'entries'}
               </Button>
             )}
-            <DayPicker day={day} />
+            {/* ml-auto keeps the date picker on the right edge when the actions wrap onto their own line. */}
+            <div className="ml-auto">
+              <DayPicker day={day} />
+            </div>
           </div>
         }
       />

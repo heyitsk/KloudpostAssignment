@@ -45,11 +45,11 @@ function AlertRow({ alert }: { alert: AlertEvent }) {
         <Icon className="size-3.5" aria-hidden="true" />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm">
+        <p className="text-sm leading-snug break-words">
           <span className="font-medium">{action}</span>
           {alert.zoneName && <span className="text-muted-foreground"> · {alert.zoneName}</span>}
         </p>
-        <p className="text-xs text-muted-foreground">
+        <p className="mt-0.5 text-xs text-muted-foreground">
           {alert.personName && `${alert.personName} · `}
           <time dateTime={new Date(alert.at).toISOString()}>{timeAgo(alert.at)}</time>
         </p>
@@ -86,7 +86,7 @@ export function AlertsBell() {
           )}
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-80 p-1">
+      <DropdownMenuContent align="end" sideOffset={14} collisionPadding={8} className="w-[min(22rem,calc(100vw-1rem))] p-1">
         <DropdownMenuLabel className="flex items-center justify-between text-sm">
           <span>Alerts</span>
           {alerts.length > 0 && (
@@ -103,7 +103,7 @@ export function AlertsBell() {
               : 'Live alerts are unavailable right now.'}
           </p>
         ) : (
-          <ul className="max-h-96 overflow-y-auto" aria-live="polite">
+          <ul className="max-h-[min(24rem,60svh)] overflow-y-auto" aria-live="polite">
             {alerts.map((alert) => (
               <AlertRow key={alert.id} alert={alert} />
             ))}

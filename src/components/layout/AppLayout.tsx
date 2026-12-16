@@ -50,7 +50,7 @@ export function AppLayout() {
           {/* Desktop sidebar */}
           <aside
             className={cn(
-              'sticky top-0 hidden h-svh shrink-0 transition-[width] duration-200 md:block',
+              'sticky top-0 hidden h-svh shrink-0 transition-[width] duration-200 lg:block',
               collapsed ? 'w-16' : 'w-[200px]',
             )}
           >
@@ -59,16 +59,16 @@ export function AppLayout() {
 
           {/* Mobile drawer */}
           <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
-            <SheetContent side="left" className="w-[240px] border-0 p-0" showCloseButton={false}>
+            <SheetContent side="left" className="w-[min(280px,85vw)] border-0 p-0" showCloseButton={false}>
               <SheetTitle className="sr-only">Navigation</SheetTitle>
               <SheetDescription className="sr-only">Move between dashboard pages</SheetDescription>
-              <AppSidebar onNavigate={() => setMobileNavOpen(false)} />
+              <AppSidebar onNavigate={() => setMobileNavOpen(false)} showLanguage />
             </SheetContent>
           </Sheet>
 
           <div className="flex min-w-0 flex-1 flex-col">
             <AppHeader onOpenMobileNav={() => setMobileNavOpen(true)} />
-            <main className="flex-1 px-4 py-5 sm:px-5">
+            <main className="min-w-0 flex-1 px-4 py-5 sm:px-5">
               <Outlet />
             </main>
           </div>

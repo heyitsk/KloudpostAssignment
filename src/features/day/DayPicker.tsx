@@ -23,7 +23,7 @@ export function DayPicker({ day }: { day: SelectedDay }) {
       <PopoverTrigger asChild>
         <Button
           variant="outline"
-          className="h-9 w-40 justify-start gap-2 rounded-md bg-card font-normal"
+          className="h-10 w-40 justify-start lg:h-9 gap-2 rounded-md bg-card font-normal"
           aria-label={`Showing ${day.isToday ? 'today' : formatDay(day.date)}. Change date`}
         >
           <CalendarIcon className="size-4" aria-hidden="true" />

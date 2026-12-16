@@ -12,8 +12,19 @@ import type { CrowdEntriesData } from './use-crowd-entries'
 const COLUMNS = ['Name', 'Sex', 'Entry', 'Exit', 'Dwell Time'] as const
 
 // Column widths follow the design: a wider name column (real names run long), then four even columns.
-const COL_CLASS = ['w-[28%] min-w-56', 'w-[18%]', 'w-[18%]', 'w-[18%]', 'w-[18%]']
+const COL_CLASS = ['w-[34%] min-w-56', 'w-[12%]', 'w-[18%]', 'w-[18%]', 'w-[18%]']
 const CELL_PAD = 'h-[58px] px-4 first:pl-5 sm:px-7 sm:first:pl-7'
+
+// Below md the table becomes a list of cards: the name on its own line, then Sex / Entry / Exit /
+// Dwell Time as labelled pairs. Cells carry data-label; the explicit roles keep the table
+// semantics once the elements are no longer display:table.
+const ROW_MOBILE = 'max-md:grid max-md:grid-cols-[1fr_1fr_1fr_auto] max-md:gap-x-3 max-md:gap-y-2.5 max-md:px-4 max-md:py-3'
+const CELL_MOBILE =
+  'max-md:h-auto max-md:p-0 max-md:first:pl-0 max-md:before:mb-0.5 max-md:before:block max-md:before:text-xs max-md:before:text-muted-foreground max-md:before:content-[attr(data-label)]'
+const NAME_CELL_MOBILE = 'max-md:col-span-4 max-md:before:hidden'
+// On phones Sex moves to the end of the stats row as M / F, after Dwell Time.
+const SEX_CELL_MOBILE = 'max-md:order-last max-md:text-right'
+const FULL_ROW_CELL_MOBILE = 'max-md:col-span-4 max-md:p-0'
 
 /**
  * Exit cell. A session with no exit yet is someone still inside, which answers the brief's
@@ -40,8 +51,8 @@ function ExitCell({ record, timeZone, isToday }: { record: EntryExitRecord; time
 
 function EntryRow({ record, timeZone, isToday }: { record: EntryExitRecord; timeZone: string; isToday: boolean }) {
   return (
-    <TableRow className="hover:bg-muted/40">
-      <TableCell className={CELL_PAD}>
+    <TableRow role="row" className={cn('hover:bg-muted/40', ROW_MOBILE)}>
+      <TableCell role="cell" className={cn(CELL_PAD, CELL_MOBILE, NAME_CELL_MOBILE)} data-label="Name">
         <div className="flex items-center gap-2.5">
           <Avatar className="size-[30px]">
             <AvatarFallback className="bg-primary/12 text-[11px] font-medium text-primary">
@@ -53,27 +64,36 @@ function EntryRow({ record, timeZone, isToday }: { record: EntryExitRecord; time
           </span>
         </div>
       </TableCell>
-      <TableCell className={CELL_PAD}>{formatSex(record.gender)}</TableCell>
-      <TableCell className={cn(CELL_PAD, 'tabular-nums')}>{formatClockTime(record.entryUtc, timeZone)}</TableCell>
-      <TableCell className={cn(CELL_PAD, 'tabular-nums')}>
+      <TableCell role="cell" className={cn(CELL_PAD, CELL_MOBILE, SEX_CELL_MOBILE)} data-label="Sex">
+        <span className="max-md:sr-only">{formatSex(record.gender)}</span>
+        <span className="md:hidden" aria-hidden="true">
+          {formatSex(record.gender).charAt(0)}
+        </span>
+      </TableCell>
+      <TableCell role="cell" className={cn(CELL_PAD, CELL_MOBILE, 'tabular-nums')} data-label="Entry">
+        {formatClockTime(record.entryUtc, timeZone)}
+      </TableCell>
+      <TableCell role="cell" className={cn(CELL_PAD, CELL_MOBILE, 'tabular-nums')} data-label="Exit">
         <ExitCell record={record} timeZone={timeZone} isToday={isToday} />
       </TableCell>
-      <TableCell className={cn(CELL_PAD, 'tabular-nums')}>{formatDwellClock(record.dwellMinutes)}</TableCell>
+      <TableCell role="cell" className={cn(CELL_PAD, CELL_MOBILE, 'tabular-nums')} data-label="Dwell Time">
+        {formatDwellClock(record.dwellMinutes)}
+      </TableCell>
     </TableRow>
   )
 }
 
 function SkeletonRows({ count }: { count: number }) {
   return Array.from({ length: count }, (_, i) => (
-    <TableRow key={i} className="hover:bg-transparent">
-      <TableCell className={CELL_PAD}>
+    <TableRow key={i} role="row" className={cn('hover:bg-transparent', ROW_MOBILE)}>
+      <TableCell role="cell" className={cn(CELL_PAD, CELL_MOBILE, NAME_CELL_MOBILE)}>
         <div className="flex items-center gap-2.5">
           <Skeleton className="size-[30px] rounded-full" />
           <Skeleton className="h-3.5 w-32" />
         </div>
       </TableCell>
       {[14, 16, 16, 12].map((w, j) => (
-        <TableCell key={j} className={CELL_PAD}>
+        <TableCell role="cell" key={j} className={cn(CELL_PAD, CELL_MOBILE, 'max-md:before:hidden')}>
           <Skeleton className="h-3.5" style={{ width: `${w * 4}px` }} />
         </TableCell>
       ))}
@@ -90,39 +110,41 @@ export function EntriesTable({ data }: { data: CrowdEntriesData }) {
   return (
     <div className="overflow-hidden rounded-lg border border-border bg-card">
       <Table
-        className="table-fixed text-[15px] max-md:min-w-[680px]"
+        role="table"
+        className="text-[15px] md:table-fixed max-md:block"
         aria-busy={isInitialLoad || isSwitching}
       >
         <TableCaption className="sr-only">
           Crowd entries for {day.isToday ? 'today' : formatDay(day.date)}
           {totalPages > 0 && `, page ${page} of ${totalPages}`}
         </TableCaption>
-        <TableHeader className="bg-muted [&_tr]:border-b-0">
-          <TableRow className="hover:bg-transparent">
+        <TableHeader role="rowgroup" className="bg-muted max-md:sr-only [&_tr]:border-b-0">
+          <TableRow role="row" className="hover:bg-transparent">
             {COLUMNS.map((label, i) => (
-              <TableHead key={label} scope="col" className={cn(CELL_PAD, 'h-[62px] font-semibold', COL_CLASS[i])}>
+              <TableHead key={label} scope="col" role="columnheader" className={cn(CELL_PAD, 'h-[62px] font-semibold', COL_CLASS[i])}>
                 {label}
               </TableHead>
             ))}
           </TableRow>
         </TableHeader>
         <TableBody
+          role="rowgroup"
           className={cn(
-            'text-foreground/70 transition-opacity [&_tr]:border-border/70',
+            'text-foreground/70 transition-opacity max-md:block [&_tr]:border-border/70',
             isSwitching && 'opacity-60',
           )}
         >
           {isInitialLoad ? (
             <SkeletonRows count={pageSize} />
           ) : failed ? (
-            <TableRow className="hover:bg-transparent">
-              <TableCell colSpan={COLUMNS.length}>
+            <TableRow role="row" className={cn('hover:bg-transparent', ROW_MOBILE)}>
+              <TableCell role="cell" colSpan={COLUMNS.length} className={FULL_ROW_CELL_MOBILE}>
                 <PanelError onRetry={() => void entries.refetch()} className="h-72" />
               </TableCell>
             </TableRow>
           ) : records.length === 0 ? (
-            <TableRow className="hover:bg-transparent">
-              <TableCell colSpan={COLUMNS.length}>
+            <TableRow role="row" className={cn('hover:bg-transparent', ROW_MOBILE)}>
+              <TableCell role="cell" colSpan={COLUMNS.length} className={FULL_ROW_CELL_MOBILE}>
                 <PanelEmpty
                   className="h-72"
                   message={day.isToday ? 'No entries recorded yet today.' : 'No entries were recorded on this day.'}

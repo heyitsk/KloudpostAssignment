@@ -95,7 +95,8 @@ describe('crowd entries page', () => {
     const alice = await screen.findByRole('row', { name: /Alice Johnson/ })
     expect(within(alice).getAllByRole('cell').map((c) => c.textContent)).toEqual([
       'AJAlice Johnson',
-      'Female',
+      // Full word for desktop and screen readers, plus the compact "F" shown on phones.
+      'FemaleF',
       '11:05 AM',
       'Inside',
       '--',
@@ -105,7 +106,7 @@ describe('crowd entries page', () => {
     // A closed session shows its exit and dwell.
     const closed = screen.getByRole('row', { name: /Person 3\b/ })
     expect(within(closed).getAllByRole('cell').map((c) => c.textContent).slice(1)).toEqual([
-      'Male',
+      'MaleM',
       '11:02 AM',
       '11:22 AM',
       '00:20',

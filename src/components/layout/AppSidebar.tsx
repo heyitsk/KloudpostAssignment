@@ -4,6 +4,7 @@ import { KloudspotLogo } from '@/components/brand/KloudspotLogo'
 import { NetworkPattern } from '@/components/brand/NetworkPattern'
 import { useAuth } from '@/features/auth/auth-context'
 import { cn } from '@/lib/utils'
+import { LanguageToggle } from './LanguageToggle'
 import { NAV_ITEMS } from './nav-items'
 
 interface AppSidebarProps {
@@ -13,6 +14,8 @@ interface AppSidebarProps {
   onToggleCollapsed?: () => void
   /** Called after navigating, e.g. to close the mobile drawer. */
   onNavigate?: () => void
+  /** Shows the language switch above Logout; the header hides it below lg, so the drawer carries it. */
+  showLanguage?: boolean
   className?: string
 }
 
@@ -24,7 +27,7 @@ const itemClass = (collapsed: boolean) =>
     collapsed ? 'justify-center px-0' : 'px-3',
   )
 
-export function AppSidebar({ collapsed = false, onToggleCollapsed, onNavigate, className }: AppSidebarProps) {
+export function AppSidebar({ collapsed = false, onToggleCollapsed, onNavigate, showLanguage, className }: AppSidebarProps) {
   const { logout } = useAuth()
 
   return (
@@ -74,6 +77,11 @@ export function AppSidebar({ collapsed = false, onToggleCollapsed, onNavigate, c
       </nav>
 
       <div className="mt-auto px-2.5 pb-5">
+        {showLanguage && (
+          <div className="mb-3 flex justify-start px-1">
+            <LanguageToggle />
+          </div>
+        )}
         <button
           type="button"
           onClick={() => logout('manual')}
