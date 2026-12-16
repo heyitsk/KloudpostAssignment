@@ -1,6 +1,6 @@
 import { PageHeader } from '@/components/PageHeader'
 import { PanelEmpty, PanelError } from '@/features/overview/panel-states'
-import { DayPicker } from '@/features/overview/DayPicker'
+import { DayPicker } from '@/features/day/DayPicker'
 import { DemographicsChart } from '@/features/overview/DemographicsChart'
 import { DemographicsDonut } from '@/features/overview/DemographicsDonut'
 import { OccupancyChart } from '@/features/overview/OccupancyChart'

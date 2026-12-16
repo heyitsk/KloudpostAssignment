@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { useMemo } from 'react'
+import { useNow, useSelectedDay } from '@/features/day/use-selected-day'
 import { useSite } from '@/features/site/site-context'
 import {
   getDemographics,
@@ -10,54 +10,10 @@ import {
   type AnalyticsQuery,
 } from '@/lib/api/analytics'
 import type { Site } from '@/lib/api/sites'
-import { addDays, DAY_MS, dayWindow, todayIn, type IsoDate } from '@/lib/time'
+import { addDays, DAY_MS, dayWindow, type IsoDate } from '@/lib/time'
 
 /** Comparison cut-offs move in 5-minute steps so the query key (and refetch) doesn't change every tick. */
 const CUTOFF_STEP_MS = 5 * 60_000
-
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
-
-/** Current time, re-read every `intervalMs` so "now"-dependent UI (the LIVE marker) keeps moving. */
-export function useNow(intervalMs = 30_000): number {
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), intervalMs)
-    return () => window.clearInterval(timer)
-  }, [intervalMs])
-  return now
-}
-
-export interface SelectedDay {
-  date: IsoDate
-  today: IsoDate
-  isToday: boolean
-  setDate: (date: IsoDate | null) => void
-}
-
-/** The day being viewed, in the site's timezone. Kept in `?date=` so it survives reloads and can be shared. */
-export function useSelectedDay(site: Site | null, now: number): SelectedDay {
-  const [params, setParams] = useSearchParams()
-  const timeZone = site?.timezone ?? 'UTC'
-  const today = todayIn(timeZone, now)
-  const requested = params.get('date')
-  const date = requested && ISO_DATE.test(requested) && requested <= today ? requested : today
-
-  const setDate = useCallback(
-    (next: IsoDate | null) =>
-      setParams(
-        (current) => {
-          const updated = new URLSearchParams(current)
-          if (!next || next === todayIn(timeZone)) updated.delete('date')
-          else updated.set('date', next)
-          return updated
-        },
-        { replace: true },
-      ),
-    [setParams, timeZone],
-  )
-
-  return { date, today, isToday: date === today, setDate }
-}
 
 type Endpoint = 'footfall' | 'dwell' | 'occupancy' | 'demographics'
 

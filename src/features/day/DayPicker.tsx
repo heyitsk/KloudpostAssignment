@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Calendar } from '@/components/ui/calendar'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { formatDay, type IsoDate } from '@/lib/time'
-import type { SelectedDay } from './use-overview-data'
+import type { SelectedDay } from './use-selected-day'
 
 // The calendar works with local-midnight Date objects; these convert to and from site-local days.
 const toDate = (iso: IsoDate) => {
