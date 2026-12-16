@@ -39,8 +39,9 @@ export function DemographicsDonut({ data }: { data: OverviewData }) {
       ) : split.total === 0 ? (
         <PanelEmpty message="No visitors recorded for this day." className="h-56" />
       ) : (
-        <figure className="mt-3">
-          <div className="relative mx-auto size-44">
+        <figure className="mt-3 flex flex-1 flex-col">
+          {/* Card stretches to the Demographics Analysis height; the donut centres in the spare space. */}
+          <div className="relative m-auto size-44">
             <ChartContainer config={config} className="aspect-square size-full">
               <PieChart>
                 <ChartTooltip

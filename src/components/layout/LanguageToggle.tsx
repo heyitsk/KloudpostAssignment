@@ -24,6 +24,9 @@ export function LanguageToggle() {
             title={name}
             className={cn(
               'flex size-7 items-center justify-center rounded-full text-xs transition-colors',
+              // ع comes from the bundled IBM Plex Sans Arabic (see index.css); Arabic glyphs sit smaller
+              // than Latin at the same size, so bump it to read at the same visual size as "En".
+              code === 'ar' && 'pb-0.5 text-base leading-none',
               active ? 'bg-primary text-primary-foreground' : 'text-foreground/70',
               !available && 'cursor-not-allowed',
             )}

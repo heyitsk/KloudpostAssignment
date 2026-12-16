@@ -42,7 +42,7 @@ export default function OverviewPage() {
 
           <section aria-labelledby="demographics-heading">
             <SectionTitle id="demographics-heading">Demographics</SectionTitle>
-            <div className="grid items-start gap-2.5 lg:grid-cols-[2fr_5fr]">
+            <div className="grid gap-2.5 lg:grid-cols-[2fr_5fr]">
               <DemographicsDonut data={data} />
               <DemographicsChart data={data} />
             </div>
