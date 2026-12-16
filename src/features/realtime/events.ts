@@ -1,14 +1,23 @@
 /**
  * Normalisers for Socket.IO payloads (not in Swagger). Shapes observed on staging:
  *
- *   alert:          {ts, eventId, direction: 'entry' | 'zone-exit', severity, zoneId, zoneName,
+ *   alert:          {ts, eventId, direction: 'entry' | 'exit' | 'zone-entry' | 'zone-exit', severity,
+ *                    zoneId, zoneName,
  *                    siteId, siteName, personId?, personName}
+ *                   (`entry`/`exit` = crossing the venue boundary; `zone-*` = moving between zones inside)
  *   live_occupancy: {ts, siteId, siteOccupancy, zoneId, zoneOccupancy, genderCount: {male, female}}
  *
  * The parsers read those names first and tolerate a few alternatives, ignoring anything else.
  */
 
-export type AlertAction = 'entry' | 'exit'
+export type AlertAction = 'entry' | 'exit' | 'zone-entry' | 'zone-exit'
+export const ALERT_ACTION_LABEL: Record<AlertAction, string> = {
+  entry: 'Entry',
+  exit: 'Exit',
+  'zone-entry': 'Zone entry',
+  'zone-exit': 'Zone exit',
+}
+
 export type AlertSeverity = 'high' | 'medium' | 'low'
 
 export interface AlertEvent {
@@ -81,10 +90,17 @@ function named(o: Obj, key: 'zone' | 'site'): { id: string | null; name: string 
 
 let alertSeq = 0
 
+/** `'zone-exit'`, `'ZONE_EXIT'`, `'zoneExit'` → `'zone-exit'`; venue-level `'entry'`/`'exit'` stay as they are. */
+export function parseAction(raw: string | null): AlertAction | null {
+  const value = (raw ?? '').toLowerCase()
+  const kind = value.includes('exit') ? 'exit' : value.includes('entr') ? 'entry' : null
+  if (!kind) return null
+  return value.includes('zone') ? `zone-${kind}` : kind
+}
+
 export function parseAlert(payload: unknown): AlertEvent | null {
   if (!isObj(payload)) return null
-  const rawAction = (str(payload, 'direction', 'action', 'type') ?? '').toLowerCase()
-  const action: AlertAction | null = rawAction.includes('exit') ? 'exit' : rawAction.includes('entr') ? 'entry' : null
+  const action = parseAction(str(payload, 'direction', 'action', 'type'))
   const rawSeverity = (str(payload, 'severity', 'level', 'securityLevel') ?? '').toLowerCase()
   const severity = (['high', 'medium', 'low'] as const).find((s) => s === rawSeverity) ?? null
   const zone = named(payload, 'zone')

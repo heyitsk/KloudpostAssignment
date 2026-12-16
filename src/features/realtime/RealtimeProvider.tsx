@@ -1,16 +1,29 @@
-import { useQueryClient } from '@tanstack/react-query'
+import { useQueryClient, type Query } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { useAuth } from '@/features/auth/auth-context'
 import { tokenStorage } from '@/features/auth/token-storage'
 import { useSite } from '@/features/site/site-context'
-import { parseAlert, parseLiveOccupancy, type AlertEvent, type LiveOccupancyEvent } from './events'
+import { dayWindow, timeZoneOffsetMs, todayIn } from '@/lib/time'
+import { ALERT_ACTION_LABEL, parseAlert, parseLiveOccupancy, type AlertEvent, type LiveOccupancyEvent } from './events'
 import { RealtimeContext, type ConnectionStatus, type RealtimeContextValue } from './realtime-context'
 import { createSocket, SOCKET_EVENTS } from './socket'
 
 const MAX_ALERTS = 50
 /** Alerts arrive in bursts; refresh entry-driven queries at most this often. */
 const INVALIDATE_DEBOUNCE_MS = 5_000
+const HOUR_MS = 3_600_000
+
+/** Index of the site-local hour containing `at` (changes when a new hourly bucket starts). */
+const localHour = (at: number, timeZone: string) => Math.floor((at + timeZoneOffsetMs(at, timeZone)) / HOUR_MS)
+
+/**
+ * Analytics query keys are `['analytics', endpoint, …, fromUtc, …]`; the first number is the window start.
+ * Only windows starting at today's site-local midnight can change, so only those are refreshed.
+ */
+function isTodayQuery(query: Query, todayStart: number): boolean {
+  return query.queryKey.find((part) => typeof part === 'number') === todayStart
+}
 
 /** Live state belongs to one site; switching sites starts from empty. */
 interface SiteFeed {
@@ -23,7 +36,7 @@ interface SiteFeed {
 const emptyFeed = (siteId: string | null): SiteFeed => ({ siteId, alerts: [], unreadCount: 0, liveOccupancy: null })
 
 function describeAlert(alert: AlertEvent): string {
-  const action = alert.action === 'exit' ? 'Exit' : alert.action === 'entry' ? 'Entry' : 'Movement'
+  const action = alert.action ? ALERT_ACTION_LABEL[alert.action] : 'Movement'
   return `${action} detected${alert.zoneName ? ` in ${alert.zoneName}` : ''}`
 }
 
@@ -53,9 +66,11 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
   const current = feed.siteId === siteId ? feed : emptyFeed(siteId)
 
   const siteIdRef = useRef(siteId)
+  const timeZoneRef = useRef(site?.timezone ?? 'UTC')
   useEffect(() => {
     siteIdRef.current = siteId
-  }, [siteId])
+    timeZoneRef.current = site?.timezone ?? 'UTC'
+  }, [siteId, site?.timezone])
 
   // Connection lifecycle.
   useEffect(() => {
@@ -77,16 +92,49 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
     }
   }, [socket])
 
+  /*
+   * Data refresh is driven by socket events, not timers (the brief rules out repeated polling;
+   * use-overview-data / use-crowd-entries only fall back to intervals while the socket is down).
+   */
+  const refreshToday = useCallback(
+    (endpoints: string[]) => {
+      const timeZone = timeZoneRef.current
+      const todayStart = dayWindow(todayIn(timeZone), timeZone).fromUtc
+      for (const endpoint of endpoints) {
+        void queryClient.invalidateQueries({
+          queryKey: ['analytics', endpoint],
+          predicate: (query) => isTodayQuery(query, todayStart),
+        })
+      }
+    },
+    [queryClient],
+  )
+
+  // Entries and exits change footfall, dwell and the entries table.
   const invalidateTimer = useRef<number | undefined>(undefined)
   const scheduleInvalidate = useCallback(() => {
     if (invalidateTimer.current !== undefined) return
     invalidateTimer.current = window.setTimeout(() => {
       invalidateTimer.current = undefined
-      void queryClient.invalidateQueries({ queryKey: ['analytics', 'footfall'] })
-      void queryClient.invalidateQueries({ queryKey: ['analytics', 'entry-exit'] })
+      refreshToday(['footfall', 'dwell', 'entry-exit'])
     }, INVALIDATE_DEBOUNCE_MS)
-  }, [queryClient])
+  }, [refreshToday])
   useEffect(() => () => window.clearTimeout(invalidateTimer.current), [])
+
+  // Within the hour the charts follow the live reading; when a new site-local hour starts, the
+  // finished hourly buckets are fetched once.
+  const lastLiveHour = useRef<number | null>(null)
+  const onLiveHour = useCallback(
+    (at: number) => {
+      const hour = localHour(at, timeZoneRef.current)
+      if (lastLiveHour.current !== null && hour > lastLiveHour.current) refreshToday(['occupancy', 'demographics'])
+      lastLiveHour.current = hour
+    },
+    [refreshToday],
+  )
+  useEffect(() => {
+    lastLiveHour.current = null
+  }, [siteId])
 
   // Event handlers.
   useEffect(() => {
@@ -114,6 +162,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       const event = parseLiveOccupancy(payload)
       if (!event || !forSelectedSite(event.siteId)) return
       update((f) => ({ ...f, liveOccupancy: event }))
+      onLiveHour(event.at)
     }
 
     socket.on(SOCKET_EVENTS.alert, onAlert)
@@ -122,7 +171,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       socket.off(SOCKET_EVENTS.alert, onAlert)
       socket.off(SOCKET_EVENTS.liveOccupancy, onLiveOccupancy)
     }
-  }, [socket, scheduleInvalidate])
+  }, [socket, scheduleInvalidate, onLiveHour])
 
   const markAlertsRead = useCallback(() => setFeed((f) => ({ ...f, unreadCount: 0 })), [])
   const clearAlerts = useCallback(() => setFeed((f) => ({ ...f, alerts: [], unreadCount: 0 })), [])

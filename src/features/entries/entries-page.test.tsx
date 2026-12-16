@@ -97,10 +97,11 @@ describe('crowd entries page', () => {
       'AJAlice Johnson',
       'Female',
       '11:05 AM',
-      '--',
+      'Inside',
       '--',
     ])
     expect(rows()).toHaveLength(10)
+    expect(screen.getAllByText('Inside')).toHaveLength(3)
     // A closed session shows its exit and dwell.
     const closed = screen.getByRole('row', { name: /Person 3\b/ })
     expect(within(closed).getAllByRole('cell').map((c) => c.textContent).slice(1)).toEqual([
@@ -164,6 +165,16 @@ describe('crowd entries page', () => {
     await user.click(screen.getByRole('button', { name: 'Go' }))
     await screen.findByText('31–40 of 95')
     expect(router.state.location.search).toBe(`?date=${yesterday}&page=4`)
+  })
+
+  it('only marks open sessions as "Inside" today; past days show no exit recorded', async () => {
+    const yesterday = addDays(todayIn('Asia/Tokyo'), -1)
+    stubApi({ records: makeRecords(yesterday, 5) })
+    renderEntries(`/entries?date=${yesterday}`)
+
+    const alice = await screen.findByRole('row', { name: /Alice Johnson/ })
+    expect(within(alice).getAllByRole('cell')[3]).toHaveTextContent('--No exit recorded')
+    expect(screen.queryByText('Inside')).not.toBeInTheDocument()
   })
 
   it('shows empty and error states', async () => {

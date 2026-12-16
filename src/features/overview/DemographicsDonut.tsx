@@ -4,7 +4,8 @@ import { Pie, PieChart } from 'recharts'
 import { Card, CardHeader, CardTitle } from '@/components/ui/card'
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from '@/components/ui/chart'
 import { cn } from '@/lib/utils'
-import { demographicsSplit, elapsedBuckets } from './metrics'
+import { useRealtime } from '@/features/realtime/realtime-context'
+import { demographicsSplit, elapsedBuckets, withLiveGenderReading } from './metrics'
 import { ChartSkeleton, PANEL_CLASS, PanelEmpty, PanelError } from './panel-states'
 import type { OverviewData } from './use-overview-data'
 
@@ -15,11 +16,13 @@ const config = {
 
 export function DemographicsDonut({ data }: { data: OverviewData }) {
   const { day, now, demographics } = data
+  const { liveOccupancy } = useRealtime()
 
   const split = useMemo(() => {
     const buckets = demographics.data?.buckets ?? []
-    return demographicsSplit(day.isToday ? elapsedBuckets(buckets, now) : buckets)
-  }, [demographics.data, day.isToday, now])
+    if (!day.isToday) return demographicsSplit(buckets)
+    return demographicsSplit(withLiveGenderReading(elapsedBuckets(buckets, now), liveOccupancy))
+  }, [demographics.data, day.isToday, now, liveOccupancy])
 
   const slices = [
     { gender: 'male', value: split.malePct, fill: 'var(--color-male)' },

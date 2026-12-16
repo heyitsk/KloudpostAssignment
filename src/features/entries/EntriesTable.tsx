@@ -1,11 +1,12 @@
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { PanelEmpty, PanelError } from '@/features/overview/panel-states'
 import type { EntryExitRecord } from '@/lib/api/analytics'
 import { formatDay } from '@/lib/time'
 import { cn } from '@/lib/utils'
-import { formatClockTime, formatDwellClock, formatSex, initials } from './format'
+import { EMPTY_CELL, formatClockTime, formatDwellClock, formatSex, initials } from './format'
 import type { CrowdEntriesData } from './use-crowd-entries'
 
 const COLUMNS = ['Name', 'Sex', 'Entry', 'Exit', 'Dwell Time'] as const
@@ -14,7 +15,30 @@ const COLUMNS = ['Name', 'Sex', 'Entry', 'Exit', 'Dwell Time'] as const
 const COL_CLASS = ['w-[28%] min-w-56', 'w-[18%]', 'w-[18%]', 'w-[18%]', 'w-[18%]']
 const CELL_PAD = 'h-[58px] px-4 first:pl-5 sm:px-7 sm:first:pl-7'
 
-function EntryRow({ record, timeZone }: { record: EntryExitRecord; timeZone: string }) {
+/**
+ * Exit cell. A session with no exit yet is someone still inside, which answers the brief's
+ * "which visitors are still inside?". That only holds for today; on past days it means no exit
+ * was recorded, so it keeps the design's dash.
+ */
+function ExitCell({ record, timeZone, isToday }: { record: EntryExitRecord; timeZone: string; isToday: boolean }) {
+  if (record.exitUtc != null) return formatClockTime(record.exitUtc, timeZone)
+  if (!isToday) {
+    return (
+      <>
+        <span aria-hidden="true">{EMPTY_CELL}</span>
+        <span className="sr-only">No exit recorded</span>
+      </>
+    )
+  }
+  return (
+    <Badge variant="secondary" className="gap-1.5 bg-primary/10 font-medium text-primary">
+      <span className="size-1.5 rounded-full bg-primary" aria-hidden="true" />
+      Inside
+    </Badge>
+  )
+}
+
+function EntryRow({ record, timeZone, isToday }: { record: EntryExitRecord; timeZone: string; isToday: boolean }) {
   return (
     <TableRow className="hover:bg-muted/40">
       <TableCell className={CELL_PAD}>
@@ -31,7 +55,9 @@ function EntryRow({ record, timeZone }: { record: EntryExitRecord; timeZone: str
       </TableCell>
       <TableCell className={CELL_PAD}>{formatSex(record.gender)}</TableCell>
       <TableCell className={cn(CELL_PAD, 'tabular-nums')}>{formatClockTime(record.entryUtc, timeZone)}</TableCell>
-      <TableCell className={cn(CELL_PAD, 'tabular-nums')}>{formatClockTime(record.exitUtc, timeZone)}</TableCell>
+      <TableCell className={cn(CELL_PAD, 'tabular-nums')}>
+        <ExitCell record={record} timeZone={timeZone} isToday={isToday} />
+      </TableCell>
       <TableCell className={cn(CELL_PAD, 'tabular-nums')}>{formatDwellClock(record.dwellMinutes)}</TableCell>
     </TableRow>
   )
@@ -105,7 +131,12 @@ export function EntriesTable({ data }: { data: CrowdEntriesData }) {
             </TableRow>
           ) : (
             records.map((record) => (
-              <EntryRow key={`${record.personId}-${record.entryUtc}`} record={record} timeZone={timeZone} />
+              <EntryRow
+                key={`${record.personId}-${record.entryUtc}`}
+                record={record}
+                timeZone={timeZone}
+                isToday={day.isToday}
+              />
             ))
           )}
         </TableBody>

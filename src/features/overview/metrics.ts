@@ -76,6 +76,21 @@ export function demographicsSplit(buckets: DemographicsBucket[]): GenderSplit {
   return genderSplit(male, female)
 }
 
+/**
+ * Today's buckets with the current hour taken from the latest live gender reading (the socket's
+ * `live_occupancy.genderCount`), so the split moves in real time. Unchanged when there is no
+ * reading or it falls outside the buckets.
+ */
+export function withLiveGenderReading(
+  buckets: DemographicsBucket[],
+  reading: { at: number; male: number | null; female: number | null } | null,
+): DemographicsBucket[] {
+  if (!reading || reading.male === null || reading.female === null) return buckets
+  const current = bucketAt(buckets, reading.at)
+  if (!current) return buckets
+  return buckets.map((b) => (b === current ? { ...b, male: reading.male!, female: reading.female! } : b))
+}
+
 /** Axis ticks every `stepHours` from the start of the day (inclusive) up to its end. */
 export function hourTicks(fromUtc: number, toUtc: number, stepHours: number): number[] {
   const ticks: number[] = []

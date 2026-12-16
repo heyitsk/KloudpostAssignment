@@ -1,4 +1,4 @@
-import { ArrowDownLeftIcon, ArrowUpRightIcon, BellIcon } from 'lucide-react'
+import { ArrowDownLeftIcon, ArrowUpRightIcon, BellIcon, LogInIcon, LogOutIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -8,7 +8,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
-import type { AlertEvent } from './events'
+import { ALERT_ACTION_LABEL, type AlertEvent } from './events'
 import { useRealtime } from './realtime-context'
 
 const SEVERITY_STYLES: Record<string, string> = {
@@ -28,9 +28,11 @@ function timeAgo(at: number): string {
 }
 
 function AlertRow({ alert }: { alert: AlertEvent }) {
-  const isExit = alert.action === 'exit'
-  const Icon = isExit ? ArrowUpRightIcon : ArrowDownLeftIcon
-  const action = isExit ? 'Exit' : alert.action === 'entry' ? 'Entry' : 'Movement'
+  const isExit = alert.action === 'exit' || alert.action === 'zone-exit'
+  const isZone = alert.action === 'zone-entry' || alert.action === 'zone-exit'
+  // Door icons for crossing the venue boundary, arrows for moving between zones inside it.
+  const Icon = isZone ? (isExit ? ArrowUpRightIcon : ArrowDownLeftIcon) : isExit ? LogOutIcon : LogInIcon
+  const action = alert.action ? ALERT_ACTION_LABEL[alert.action] : 'Movement'
 
   return (
     <li className="flex items-start gap-3 px-2 py-2">

@@ -39,8 +39,14 @@ describe('parseAlert', () => {
     })
   })
 
-  it('treats "zone-exit" as an exit', () => {
-    expect(parseAlert({ ...ENTRY_ALERT, direction: 'zone-exit' })?.action).toBe('exit')
+  it('keeps venue and zone movements apart (all four directions seen on staging)', () => {
+    const action = (direction: unknown) => parseAlert({ ...ENTRY_ALERT, direction })?.action
+    expect(action('entry')).toBe('entry')
+    expect(action('exit')).toBe('exit')
+    expect(action('zone-entry')).toBe('zone-entry')
+    expect(action('zone-exit')).toBe('zone-exit')
+    expect(action('ZONE_EXIT')).toBe('zone-exit')
+    expect(action('teleport')).toBeNull()
   })
 
   it('rejects non-object payloads and tolerates unknown severities', () => {

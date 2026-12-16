@@ -2,11 +2,14 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import type { SelectedDay } from '@/features/day/use-selected-day'
+import { useRealtime } from '@/features/realtime/realtime-context'
 import { getEntryExit } from '@/lib/api/analytics'
 import type { Site } from '@/lib/api/sites'
 import { dayWindow } from '@/lib/time'
 
 export const ENTRIES_PAGE_SIZE = 10
+/** Alerts refresh today's entries; this interval only runs while the socket is disconnected. */
+const FALLBACK_REFRESH_MS = 60_000
 
 /** `?page=` as a positive integer; anything else is page 1. */
 function parsePage(raw: string | null): number {
@@ -67,6 +70,8 @@ export function useResetPageOnSiteChange(siteId: string | undefined) {
 export function useCrowdEntries(site: Site, day: SelectedDay) {
   const { page, setPage, hrefFor } = usePageParam()
   const [snapshotAt, setSnapshotAt] = useState(() => Date.now())
+  const live = useRealtime().status === 'connected'
+  const fallbackInterval = day.isToday && !live ? FALLBACK_REFRESH_MS : false
 
   const range = useMemo(() => dayWindow(day.date, site.timezone), [site.timezone, day.date])
   const toUtc = day.isToday ? Math.min(range.toUtc, snapshotAt) : range.toUtc
@@ -81,6 +86,7 @@ export function useCrowdEntries(site: Site, day: SelectedDay) {
     // Keep the current rows on screen while the next page loads.
     placeholderData: keepPreviousData,
     staleTime: day.isToday ? 30_000 : Infinity,
+    refetchInterval: fallbackInterval,
   })
 
   // Entries so far today, to tell the user how many arrived after the snapshot.
@@ -90,7 +96,7 @@ export function useCrowdEntries(site: Site, day: SelectedDay) {
       getEntryExit({ siteId: site.siteId, fromUtc: range.fromUtc, toUtc: range.toUtc, pageSize: 1, pageNumber: 1 }, signal),
     enabled: day.isToday,
     staleTime: 30_000,
-    refetchInterval: 60_000,
+    refetchInterval: fallbackInterval,
   })
 
   const data = entries.data

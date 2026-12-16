@@ -4,6 +4,7 @@ import { Card, CardHeader, CardTitle } from '@/components/ui/card'
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from '@/components/ui/chart'
 import { dayWindow, formatHour } from '@/lib/time'
 import { cn } from '@/lib/utils'
+import { useRealtime } from '@/features/realtime/realtime-context'
 import { SeriesLegend } from './chart-parts'
 import { elapsedBuckets, hourTicks } from './metrics'
 import { ChartSkeleton, PANEL_CLASS, PanelEmpty, PanelError } from './panel-states'
@@ -22,6 +23,7 @@ interface Point {
 
 export function DemographicsChart({ data }: { data: OverviewData }) {
   const { site, day, now, demographics } = data
+  const { liveOccupancy } = useRealtime()
   const id = useId().replace(/:/g, '')
   const timeZone = site?.timezone ?? 'UTC'
 
@@ -34,11 +36,19 @@ export function DemographicsChart({ data }: { data: OverviewData }) {
       male: Math.round(b.male),
       female: Math.round(b.female),
     }))
-    // Buckets sit at the start of their hour; carry today's lines on to "now".
+    // Buckets sit at the start of their hour; carry today's lines on to "now", using the latest
+    // socket reading (live_occupancy.genderCount) when there is one, as the occupancy chart does.
     const last = series.at(-1)
-    if (day.isToday && last && now > last.t) series.push({ ...last, t: now })
+    if (day.isToday && last && now > last.t) {
+      const live = liveOccupancy
+      series.push(
+        live && live.at > last.t && live.male !== null && live.female !== null
+          ? { t: now, male: live.male, female: live.female }
+          : { ...last, t: now },
+      )
+    }
     return series
-  }, [demographics.data, day.isToday, now])
+  }, [demographics.data, day.isToday, now, liveOccupancy])
 
   const hasData = points.some((p) => p.male + p.female > 0)
 
